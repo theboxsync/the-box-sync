@@ -1,15 +1,30 @@
 import React, { createContext, useState, useEffect } from 'react';
-import { useHistory } from 'react-router-dom';
+import { useHistory, useLocation } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import { setCurrentUser as setReduxUser } from 'auth/authSlice';
+import { DEFAULT_PATHS } from 'config.js';
 /* eslint-disable import/no-extraneous-dependencies */
 import { jwtDecode } from 'jwt-decode';
 /* eslint-enable import/no-extraneous-dependencies */
+
+const PUBLIC_PATHS = [
+    DEFAULT_PATHS.LOGIN,
+    DEFAULT_PATHS.REGISTER,
+    DEFAULT_PATHS.FORGOT_PASSWORD,
+    DEFAULT_PATHS.RESET_PASSWORD,
+    DEFAULT_PATHS.NOTFOUND,
+    DEFAULT_PATHS.UNAUTHORIZED,
+    DEFAULT_PATHS.INVALID_ACCESS,
+];
+
+const isPublicPath = (pathname) =>
+    PUBLIC_PATHS.some((route) => pathname === route || pathname.startsWith(`${route}/`));
 
 export const AuthContext = createContext();
 
 export const AuthProvider = ({ children }) => {
     const history = useHistory();
+    const location = useLocation();
     const dispatch = useDispatch();
     const [currentUser, setCurrentUser] = useState(null);
     const [isLogin, setIsLogin] = useState(false);
@@ -31,10 +46,12 @@ export const AuthProvider = ({ children }) => {
                 localStorage.removeItem("token");
                 setCurrentUser(null);
                 setIsLogin(false);
-                history.push("/login");
+                if (!isPublicPath(location.pathname)) {
+                    history.push(DEFAULT_PATHS.LOGIN);
+                }
             }
-        } else {
-            history.push("/login");
+        } else if (!isPublicPath(location.pathname)) {
+            history.push(DEFAULT_PATHS.LOGIN);
         }
         setLoading(false);
     }, [history, dispatch]);

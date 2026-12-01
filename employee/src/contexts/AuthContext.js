@@ -1,14 +1,29 @@
 // src/context/AuthContext.js
 import React, { createContext, useState, useEffect } from 'react';
-import { useHistory } from 'react-router-dom';
+import { useHistory, useLocation } from 'react-router-dom';
 import axios from 'axios';
 import { useDispatch } from 'react-redux';
 import { setCurrentUser as setCurrentUserRedux } from 'auth/authSlice';
+import { DEFAULT_PATHS } from 'config.js';
+
+const PUBLIC_PATHS = [
+  DEFAULT_PATHS.LOGIN,
+  DEFAULT_PATHS.REGISTER,
+  DEFAULT_PATHS.FORGOT_PASSWORD,
+  DEFAULT_PATHS.RESET_PASSWORD,
+  DEFAULT_PATHS.NOTFOUND,
+  DEFAULT_PATHS.UNAUTHORIZED,
+  DEFAULT_PATHS.INVALID_ACCESS,
+];
+
+const isPublicPath = (pathname) =>
+  PUBLIC_PATHS.some((route) => pathname === route || pathname.startsWith(`${route}/`));
 
 export const AuthContext = createContext();
 
 export const AuthProvider = ({ children }) => {
   const history = useHistory();
+  const location = useLocation();
   const dispatch = useDispatch();
   const [currentUser, setCurrentUser] = useState(null);
   const [isLogin, setIsLogin] = useState(false);
@@ -46,7 +61,9 @@ export const AuthProvider = ({ children }) => {
         })
         .finally(() => setLoading(false));
     } else {
-      history.push('/login');
+      if (!isPublicPath(location.pathname)) {
+        history.push(DEFAULT_PATHS.LOGIN);
+      }
       setLoading(false);
     }
   }, []);
